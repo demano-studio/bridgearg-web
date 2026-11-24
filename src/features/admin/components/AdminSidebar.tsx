@@ -51,6 +51,7 @@ export function AdminSidebar() {
         pedidosOpen,
         mensajesOpen,
         suscriptores,
+        leads,
         papeleraObras,
         papeleraLotes,
         papeleraMensajes,
@@ -65,6 +66,11 @@ export function AdminSidebar() {
           .eq("status", "new")
           .is("deleted_at", null),
         sb.from("newsletter_subscribers").select("id", { count: "exact", head: true }),
+        sb
+          .from("purchase_verifications")
+          .select("id", { count: "exact", head: true })
+          .is("consumed_at", null)
+          .eq("status", "lead"),
         sb.from("artworks").select("id", { count: "exact", head: true }).not("deleted_at", "is", null),
         sb.from("lotes").select("id", { count: "exact", head: true }).not("deleted_at", "is", null),
         sb.from("contact_messages").select("id", { count: "exact", head: true }).not("deleted_at", "is", null),
@@ -76,6 +82,7 @@ export function AdminSidebar() {
         pedidosOpen: pedidosOpen.error ? undefined : (pedidosOpen.count ?? 0),
         mensajesOpen: mensajesOpen.error ? undefined : (mensajesOpen.count ?? 0),
         suscriptores: suscriptores.error ? undefined : (suscriptores.count ?? 0),
+        leads: leads.error ? undefined : (leads.count ?? 0),
         papelera: (papeleraObras.count ?? 0) + (papeleraLotes.count ?? 0) + (papeleraMensajes.count ?? 0),
       };
     },
@@ -176,6 +183,7 @@ export function AdminSidebar() {
         {canView("pedidos") ||
         canView("mensajes") ||
         canView("suscriptores") ||
+        canView("leads") ||
         canView("trade") ||
         canView("papelera") ||
         access.isOwner ? (
@@ -197,6 +205,12 @@ export function AdminSidebar() {
           <NavLink to="/admin/suscriptores" className={navClassName}>
             <span>Suscriptores</span>
             <CountBadge value={counts?.suscriptores} />
+          </NavLink>
+        ) : null}
+        {canView("leads") ? (
+          <NavLink to="/admin/leads" className={navClassName}>
+            <span>Leads</span>
+            <CountBadge value={counts?.leads} />
           </NavLink>
         ) : null}
         {canView("trade") ? (

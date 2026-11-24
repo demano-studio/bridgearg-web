@@ -47,7 +47,7 @@ const INVITE_PRESET_OPTIONS: Array<{ id: InvitePreset; label: string; hint: stri
   {
     id: "community",
     label: "Community / Marketing",
-    hint: "Editar Mensajes y Suscriptores; ver Resumen.",
+    hint: "Editar Mensajes, Suscriptores y Leads; ver Resumen.",
   },
   {
     id: "catalogo",

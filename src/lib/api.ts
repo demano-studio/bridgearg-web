@@ -445,6 +445,23 @@ export async function createDiditSession(artworkId: number, email: string): Prom
   };
 }
 
+/** Soft-capture Acquire email before Continue. Never throws — failures are silent. */
+export async function saveCheckoutLead(artworkId: number, email: string): Promise<void> {
+  try {
+    const trimmed = email.trim().toLowerCase();
+    if (!artworkId || artworkId < 1) return;
+    if (!trimmed || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) return;
+
+    const { getSupabase } = await import("@/lib/supabaseClient");
+    const supabase = getSupabase();
+    await supabase.functions.invoke("checkout-lead", {
+      body: { artworkId, email: trimmed },
+    });
+  } catch {
+    /* intentional: soft save must not block UX */
+  }
+}
+
 export interface ArtworkReservation {
   expiresAt: string;
   mine: boolean;

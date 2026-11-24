@@ -6,6 +6,7 @@ export const ADMIN_SECTIONS = [
   "pedidos",
   "mensajes",
   "suscriptores",
+  "leads",
   "trade",
   "papelera",
   "equipo",
@@ -21,6 +22,7 @@ export const ADMIN_SECTION_LABELS: Record<AdminSection, string> = {
   pedidos: "Pedidos",
   mensajes: "Mensajes",
   suscriptores: "Suscriptores",
+  leads: "Leads",
   trade: "Trade",
   papelera: "Papelera",
   equipo: "Equipo",
@@ -58,6 +60,7 @@ export function sectionFromPath(pathname: string): AdminSection | null {
   if (rest === "pedidos") return "pedidos";
   if (rest === "mensajes") return "mensajes";
   if (rest === "suscriptores") return "suscriptores";
+  if (rest === "leads") return "leads";
   if (rest === "trade") return "trade";
   if (rest === "papelera") return "papelera";
   if (rest === "equipo") return "equipo";

@@ -9,6 +9,7 @@ export type AdminSection =
   | "pedidos"
   | "mensajes"
   | "suscriptores"
+  | "leads"
   | "trade"
   | "papelera"
   | "equipo";
@@ -205,6 +206,7 @@ function allSections(overrides: Partial<Record<AdminSection, { can_view: boolean
     "pedidos",
     "mensajes",
     "suscriptores",
+    "leads",
     "trade",
     "papelera",
     "equipo",
@@ -225,11 +227,12 @@ export const INVITE_PRESETS: Record<InvitePresetId, SectionFlags[]> = {
     pedidos: { can_view: true, can_edit: true },
     mensajes: { can_view: true, can_edit: false },
   }),
-  /** View+edit Mensajes/Suscriptores; view Resumen. */
+  /** View+edit Mensajes/Suscriptores/Leads; view Resumen. */
   community: allSections({
     resumen: { can_view: true, can_edit: false },
     mensajes: { can_view: true, can_edit: true },
     suscriptores: { can_view: true, can_edit: true },
+    leads: { can_view: true, can_edit: true },
   }),
   /** View-only Resumen/Obras/Artistas/Lotes (legacy default). */
   catalogo: allSections({

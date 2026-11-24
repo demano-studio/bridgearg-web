@@ -44,6 +44,10 @@ const AdminSuscriptoresPage = withSection(
   "suscriptores",
   lazy(() => import("@/features/admin/pages/SuscriptoresPage")),
 );
+const AdminLeadsPage = withSection(
+  "leads",
+  lazy(() => import("@/features/admin/pages/LeadsPage")),
+);
 const AdminTradePage = withSection(
   "trade",
   lazy(() => import("@/features/admin/pages/TradeAdminPage")),
@@ -102,6 +106,7 @@ const App = () => (
               <Route path="pedidos" element={<AdminPedidosPage />} />
               <Route path="mensajes" element={<AdminMensajesPage />} />
               <Route path="suscriptores" element={<AdminSuscriptoresPage />} />
+              <Route path="leads" element={<AdminLeadsPage />} />
               <Route path="trade" element={<AdminTradePage />} />
               <Route path="papelera" element={<AdminPapeleraPage />} />
               <Route path="equipo" element={<AdminEquipoPage />} />

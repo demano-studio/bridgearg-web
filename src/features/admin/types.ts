@@ -127,6 +127,15 @@ export type AdminSubscriberRow = {
   marketing_consent: boolean;
 };
 
+export type AdminLeadRow = {
+  id: string;
+  buyer_email: string | null;
+  artwork_id: number;
+  status: string;
+  created_at: string;
+  artwork_title: string;
+};
+
 export type AdminPurchaseRow = {
   id: number;
   artwork_id: number;

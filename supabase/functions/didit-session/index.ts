@@ -152,17 +152,53 @@ Deno.serve(async (req) => {
     );
   }
 
-  const { data: verification, error: insertError } = await supabase
-    .from("purchase_verifications")
-    .insert({ artwork_id: artworkId, status: "pending", buyer_email: email })
-    .select("id")
-    .single();
+  // Reuse soft-captured lead for this email+artwork instead of inserting a duplicate.
+  let verification: { id: string } | null = null;
 
-  if (insertError || !verification?.id) {
-    return new Response(JSON.stringify({ error: "Failed to create verification record" }), {
-      status: 500,
-      headers: withCors(req, { "Content-Type": "application/json" }),
-    });
+  const { data: leadRows, error: leadFindError } = await supabase
+    .from("purchase_verifications")
+    .select("id")
+    .eq("artwork_id", artworkId)
+    .ilike("buyer_email", email)
+    .eq("status", "lead")
+    .is("consumed_at", null)
+    .order("created_at", { ascending: false })
+    .limit(1);
+
+  if (leadFindError) {
+    console.error("didit-session lead find error:", leadFindError);
+  }
+
+  const leadId = leadRows?.[0]?.id as string | undefined;
+  if (leadId) {
+    const { data: upgraded, error: upgradeError } = await supabase
+      .from("purchase_verifications")
+      .update({ status: "pending", buyer_email: email })
+      .eq("id", leadId)
+      .select("id")
+      .single();
+
+    if (upgradeError || !upgraded?.id) {
+      return new Response(JSON.stringify({ error: "Failed to create verification record" }), {
+        status: 500,
+        headers: withCors(req, { "Content-Type": "application/json" }),
+      });
+    }
+    verification = upgraded;
+  } else {
+    const { data: inserted, error: insertError } = await supabase
+      .from("purchase_verifications")
+      .insert({ artwork_id: artworkId, status: "pending", buyer_email: email })
+      .select("id")
+      .single();
+
+    if (insertError || !inserted?.id) {
+      return new Response(JSON.stringify({ error: "Failed to create verification record" }), {
+        status: 500,
+        headers: withCors(req, { "Content-Type": "application/json" }),
+      });
+    }
+    verification = inserted;
   }
 
   const { error: subscriberError } = await supabase.rpc("upsert_subscriber", {

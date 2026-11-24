@@ -396,3 +396,6 @@ verify_jwt = false
 
 [functions.contact-request]
 verify_jwt = false
+
+[functions.checkout-lead]
+verify_jwt = false

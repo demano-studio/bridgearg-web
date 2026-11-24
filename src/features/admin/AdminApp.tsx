@@ -23,6 +23,7 @@ function adminPathLabel(pathname: string) {
   if (rest === "pedidos") return "Pedidos";
   if (rest === "mensajes") return "Mensajes";
   if (rest === "suscriptores") return "Suscriptores";
+  if (rest === "leads") return "Leads";
   if (rest === "trade") return "Trade";
   if (rest === "papelera") return "Papelera";
   if (rest === "equipo") return "Equipo";

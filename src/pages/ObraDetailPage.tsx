@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Header } from "@/components/layout/Header";
@@ -22,6 +22,7 @@ import {
   type WorkFromApi,
   FALLBACK_ARTIST_NAME,
   createDiditSession,
+  saveCheckoutLead,
   getArtworkReservation,
   releaseCheckoutReservation,
   type ArtworkReservation,
@@ -85,6 +86,19 @@ const ArtworkDetailPage = () => {
   const [email, setEmail] = useState("");
   const [emailError, setEmailError] = useState("");
   const [releasing, setReleasing] = useState(false);
+  const lastSoftLeadKey = useRef<string | null>(null);
+  /** Skip blur soft-save when Continue is about to run (avoids race duplicate rows). */
+  const skipSoftSaveRef = useRef(false);
+
+  const softSaveLead = (artworkId: number, value: string) => {
+    if (skipSoftSaveRef.current || acquireLoading) return;
+    const trimmed = value.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) return;
+    const key = `${artworkId}:${trimmed}`;
+    if (lastSoftLeadKey.current === key) return;
+    lastSoftLeadKey.current = key;
+    void saveCheckoutLead(artworkId, trimmed);
+  };
 
   const { data: allWorks = [] } = useQuery({
     queryKey: ["works"],
@@ -177,6 +191,7 @@ const ArtworkDetailPage = () => {
   const handleAcquire = () => {
     if (!work || acquireLoading) return;
     setEmailError("");
+    skipSoftSaveRef.current = false;
     setEmailOpen(true);
   };
 
@@ -187,9 +202,11 @@ const ArtworkDetailPage = () => {
     const trimmed = email.trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
       setEmailError("Please enter a valid email");
+      skipSoftSaveRef.current = false;
       return;
     }
 
+    skipSoftSaveRef.current = true;
     setEmailError("");
     setAcquireLoading(true);
     try {
@@ -209,6 +226,7 @@ const ArtworkDetailPage = () => {
         description: err instanceof Error ? err.message : "Could not start identity verification.",
         variant: "destructive",
       });
+      skipSoftSaveRef.current = false;
       setAcquireLoading(false);
     }
   };
@@ -608,7 +626,13 @@ const ArtworkDetailPage = () => {
             </section>
           </div>
 
-          <Dialog open={emailOpen} onOpenChange={setEmailOpen}>
+          <Dialog
+            open={emailOpen}
+            onOpenChange={(open) => {
+              if (!open && work) softSaveLead(work.id, email);
+              setEmailOpen(open);
+            }}
+          >
             <DialogContent>
               <DialogHeader>
                 <DialogTitle>Before we verify your identity</DialogTitle>
@@ -626,12 +650,26 @@ const ArtworkDetailPage = () => {
                     required
                     autoComplete="email"
                     value={email}
-                    onChange={(e) => setEmail(e.target.value)}
+                    onChange={(e) => {
+                      lastSoftLeadKey.current = null;
+                      setEmail(e.target.value);
+                    }}
+                    onBlur={() => {
+                      if (work) softSaveLead(work.id, email);
+                    }}
                     disabled={acquireLoading}
                   />
                   {emailError ? <p className="text-sm text-destructive">{emailError}</p> : null}
                 </div>
-                <Button type="submit" variant="acquire" disabled={acquireLoading} aria-busy={acquireLoading}>
+                <Button
+                  type="submit"
+                  variant="acquire"
+                  disabled={acquireLoading}
+                  aria-busy={acquireLoading}
+                  onPointerDown={() => {
+                    skipSoftSaveRef.current = true;
+                  }}
+                >
                   {acquireLoading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null}
                   Continue
                 </Button>
