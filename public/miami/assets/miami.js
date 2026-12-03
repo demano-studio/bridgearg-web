@@ -25,7 +25,6 @@
     );
   document.querySelectorAll(".reveal").forEach((el) => (io ? io.observe(el) : el.classList.add("in")));
 
-  const dayInputs = [...document.querySelectorAll("#dayChips input")];
   const form = document.getElementById("coffeeForm");
   const wrap = document.getElementById("formWrap");
   const btn = document.getElementById("submitBtn");
@@ -42,7 +41,6 @@
     const honeypot = form.querySelector('[name="email_address_check"]');
     if (honeypot && honeypot.value) return; // bot
 
-    const days = dayInputs.filter((i) => i.checked).map((i) => i.value);
     const time = form.querySelector('input[name="_time"]:checked');
     const place = form.querySelector('input[name="_place"]:checked');
     const consentEl = form.querySelector('input[name="OPT_IN"]');
@@ -56,7 +54,8 @@
       cargo: document.getElementById("f-cargo").value.trim(),
       rubro: document.getElementById("f-rubro").value.trim(),
       web: document.getElementById("f-web").value.trim(),
-      dias: days,
+      // Days removed from UI; empty for backend compatibility (renders as "Any").
+      dias: [],
       horario: time ? time.value : "",
       lugar: place ? place.value : "",
       nota: document.getElementById("f-note").value.trim(),
