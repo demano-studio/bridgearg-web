@@ -266,14 +266,25 @@
     scroll-snap-align: start; max-width: none;
   }
   .sel-media {
-    display: block; width: fit-content; max-width: none;
+    display: flex; align-items: flex-end; justify-content: flex-start;
+    height: var(--sel-h);
+    /* Reserve real area before load so lazy IntersectionObserver can fire (width:auto alone collapses to 0). */
+    min-width: calc(var(--sel-h) * 0.72);
+    width: fit-content; max-width: none;
     border-bottom: 1px solid var(--ink);
+    background: #efe7cf;
     text-decoration: none; color: inherit; line-height: 0;
   }
   .sel-media:focus-visible { outline: 2px solid var(--sky); outline-offset: 4px; }
   .sel-img {
-    display: block; height: var(--sel-h); width: auto; max-width: none !important;
-    object-fit: initial; background: #efe7cf;
+    display: block;
+    height: var(--sel-h);
+    width: auto;
+    min-width: calc(var(--sel-h) * 0.72);
+    max-width: none !important;
+    object-fit: contain;
+    object-position: left bottom;
+    background: transparent;
   }
   .sel-meta {
     display: flex; flex-direction: column; align-items: flex-start; gap: 8px;
