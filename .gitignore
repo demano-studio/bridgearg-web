@@ -24,3 +24,6 @@ supabase/functions/.env.local
 # Logs
 *.log
 
+.vercel
+.env.local
+tmp/

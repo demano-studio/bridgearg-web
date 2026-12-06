@@ -31,6 +31,8 @@ export type AdminArtworkRow = {
   enmarque: string | null;
   materiales: string | null;
   extra_image_paths: string[] | unknown;
+  /** Public gallery paths (often populated when CRM extras are empty). */
+  gallery_urls?: string[] | unknown;
   artists: { id: number; name: string; slug?: string } | null;
 };
 

@@ -36,7 +36,7 @@ import { ObrasGallery } from "@/features/admin/components/ObrasGallery";
 import { useAdminAccess } from "@/features/admin/AdminAccessContext";
 
 const selectArtworks =
-  "id,title,image_url,status,price_usd,price_ref_usd,ubicacion,estado_pago,comprador,comprador_contacto,fecha_venta,certificado,notas,es_conjunto,piezas,lote_id,dimensions,weight_kg,width_cm,height_cm,depth_cm,artist_id,year,medium,tipo,enmarque,materiales,extra_image_paths,artists(id,name,slug)";
+  "id,title,image_url,status,price_usd,price_ref_usd,ubicacion,estado_pago,comprador,comprador_contacto,fecha_venta,certificado,notas,es_conjunto,piezas,lote_id,dimensions,weight_kg,width_cm,height_cm,depth_cm,artist_id,year,medium,tipo,enmarque,materiales,extra_image_paths,gallery_urls,artists(id,name,slug)";
 
 type ObrasView = "lista" | "galeria";
 

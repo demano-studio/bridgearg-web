@@ -7,7 +7,7 @@ import { NewsletterInvite } from "@/components/NewsletterInvite";
 import { PageTransition } from "@/components/PageTransition";
 import { FALLBACK_ARTIST_NAME, getWorks, type WorkFromApi } from "@/lib/api";
 import { curatedCollectionOrder, getCollectionSeed } from "@/lib/collectionOrder";
-import { shouldShowPrice } from "@/lib/geoPricing";
+import { SHOW_ACQUIRE_AND_PRICE, shouldShowPrice } from "@/lib/geoPricing";
 import { images } from "@/lib/images";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { toast } from "@/hooks/use-toast";
@@ -128,6 +128,12 @@ const ArtworksPage = () => {
     }
   }, [searchParams]);
 
+  useEffect(() => {
+    if (!SHOW_ACQUIRE_AND_PRICE && (sortBy === "price-asc" || sortBy === "price-desc")) {
+      setSortBy("default");
+    }
+  }, [sortBy]);
+
   const priceBounds = useMemo(() => {
     let min = Number.POSITIVE_INFINITY;
     let max = 0;
@@ -193,6 +199,7 @@ const ArtworksPage = () => {
 
       const price = work.price_usd;
       const matchesPrice =
+        !SHOW_ACQUIRE_AND_PRICE ||
         !work.available ||
         typeof price !== "number" ||
         Number.isNaN(price) ||
@@ -553,8 +560,12 @@ const ArtworksPage = () => {
                         }
                       >
                         <option value="default">Curated mix</option>
-                        <option value="price-asc">Price low to high</option>
-                        <option value="price-desc">Price high to low</option>
+                        {SHOW_ACQUIRE_AND_PRICE ? (
+                          <>
+                            <option value="price-asc">Price low to high</option>
+                            <option value="price-desc">Price high to low</option>
+                          </>
+                        ) : null}
                         <option value="az">Artist A–Z</option>
                       </select>
                     </div>
@@ -627,69 +638,82 @@ const ArtworksPage = () => {
                       </div>
                     </div>
 
-                    <div className="collection-filters__col">
-                      <p className="collection-filters__heading" id="collection-filter-price-label">
-                        Price range
-                      </p>
-                      <div className="collection-filters__range-labels">
-                        <span>USD {priceBounds.min.toLocaleString()}</span>
-                        <span>
-                          USD{" "}
-                          {(Number.isFinite(priceRange[1])
-                            ? priceRange[1]
-                            : priceBounds.max
-                          ).toLocaleString()}
-                        </span>
-                      </div>
-                      <div className="collection-filters__slider-wrap">
-                        <div className="collection-filters__slider-rail" aria-hidden="true">
-                          <div
-                            className="collection-filters__slider-fill"
-                            style={{
-                              width: `${
-                                priceBounds.max > priceBounds.min
-                                  ? ((Math.min(
-                                      Number.isFinite(priceRange[1])
-                                        ? priceRange[1]
-                                        : priceBounds.max,
-                                      priceBounds.max,
-                                    ) -
-                                      priceBounds.min) /
-                                      (priceBounds.max - priceBounds.min)) *
-                                    100
-                                  : 100
-                              }%`,
-                            }}
+                    {SHOW_ACQUIRE_AND_PRICE ? (
+                      <div className="collection-filters__col">
+                        <p className="collection-filters__heading" id="collection-filter-price-label">
+                          Price range
+                        </p>
+                        <div className="collection-filters__range-labels">
+                          <span>USD {priceBounds.min.toLocaleString()}</span>
+                          <span>
+                            USD{" "}
+                            {(Number.isFinite(priceRange[1])
+                              ? priceRange[1]
+                              : priceBounds.max
+                            ).toLocaleString()}
+                          </span>
+                        </div>
+                        <div className="collection-filters__slider-wrap">
+                          <div className="collection-filters__slider-rail" aria-hidden="true">
+                            <div
+                              className="collection-filters__slider-fill"
+                              style={{
+                                width: `${
+                                  priceBounds.max > priceBounds.min
+                                    ? ((Math.min(
+                                        Number.isFinite(priceRange[1])
+                                          ? priceRange[1]
+                                          : priceBounds.max,
+                                        priceBounds.max,
+                                      ) -
+                                        priceBounds.min) /
+                                        (priceBounds.max - priceBounds.min)) *
+                                      100
+                                    : 100
+                                }%`,
+                              }}
+                            />
+                          </div>
+                          <input
+                            id="collection-filter-price"
+                            type="range"
+                            min={priceBounds.min}
+                            max={priceBounds.max}
+                            value={
+                              Number.isFinite(priceRange[1]) ? priceRange[1] : priceBounds.max
+                            }
+                            onChange={(e) =>
+                              setPriceRange([priceBounds.min, Number(e.target.value)])
+                            }
+                            aria-labelledby="collection-filter-price-label"
+                            className="collection-filters__slider"
                           />
                         </div>
-                        <input
-                          id="collection-filter-price"
-                          type="range"
-                          min={priceBounds.min}
-                          max={priceBounds.max}
-                          value={
-                            Number.isFinite(priceRange[1]) ? priceRange[1] : priceBounds.max
-                          }
-                          onChange={(e) =>
-                            setPriceRange([priceBounds.min, Number(e.target.value)])
-                          }
-                          aria-labelledby="collection-filter-price-label"
-                          className="collection-filters__slider"
-                        />
+                        <button
+                          type="button"
+                          className="link-btn collection-filters__clear"
+                          onClick={clearAllFilters}
+                        >
+                          Clear all
+                        </button>
                       </div>
-                      <button
-                        type="button"
-                        className="link-btn collection-filters__clear"
-                        onClick={clearAllFilters}
-                      >
-                        Clear all
-                      </button>
-                    </div>
+                    ) : (
+                      <div className="collection-filters__col">
+                        <button
+                          type="button"
+                          className="link-btn collection-filters__clear"
+                          onClick={clearAllFilters}
+                        >
+                          Clear all
+                        </button>
+                      </div>
+                    )}
                   </div>
 
                   {(artistFilter !== "" ||
                     statusFilter !== "all" ||
-                    (Number.isFinite(priceRange[1]) &&
+                    (SHOW_ACQUIRE_AND_PRICE &&
+                      Number.isFinite(priceRange[1]) &&
                       priceRange[1] < priceBounds.max)) && (
                     <div className="collection-filters__applied" aria-label="Active filters">
                       {artistFilter !== "" && (
@@ -713,7 +737,9 @@ const ArtworksPage = () => {
                           <span className="sr-only">Remove availability filter</span>
                         </button>
                       )}
-                      {Number.isFinite(priceRange[1]) && priceRange[1] < priceBounds.max && (
+                      {SHOW_ACQUIRE_AND_PRICE &&
+                        Number.isFinite(priceRange[1]) &&
+                        priceRange[1] < priceBounds.max && (
                         <button
                           type="button"
                           className="collection-filters__applied-chip"

@@ -78,11 +78,19 @@ function escapeAttr(s) {
     .replace(/>/g, "&gt;");
 }
 
+/** Same switch as VITE_SHOW_ACQUIRE_AND_PRICE in the SPA (default off). */
+const SHOW_ACQUIRE_AND_PRICE =
+  (process.env.VITE_SHOW_ACQUIRE_AND_PRICE ?? process.env.SHOW_ACQUIRE_AND_PRICE) === "true";
+
 function formatPriceUSD(amountUsd) {
   return `USD ${Number(amountUsd).toLocaleString("en-US", {
     minimumFractionDigits: 0,
     maximumFractionDigits: 2,
   })}`;
+}
+
+function priceForMeta(amountUsd) {
+  return SHOW_ACQUIRE_AND_PRICE ? formatPriceUSD(amountUsd) : "Price on request";
 }
 
 function fullTitle(title, exactTitle = false) {
@@ -205,7 +213,7 @@ function buildPageMetas({ artists, artworks }) {
     if (work.id == null) continue;
     const path = `/artworks/${work.id}`;
     const artistName = work.artists?.name?.trim() || "Unknown artist";
-    const priceDisplay = formatPriceUSD(work.price_usd ?? 0);
+    const priceDisplay = priceForMeta(work.price_usd ?? 0);
     const yearMedium = [work.year, work.medium].filter(Boolean).join(" · ");
     pages.push({
       path,

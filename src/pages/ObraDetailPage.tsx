@@ -35,7 +35,7 @@ import {
 import { getWorkImageUrl } from "@/lib/work-images";
 import { isSupabaseStorageObjectUrl, transformUrl } from "@/lib/imageTransform";
 import { curatedCollectionOrder, getCollectionSeed } from "@/lib/collectionOrder";
-import { shouldShowPrice } from "@/lib/geoPricing";
+import { shouldShowAcquire, shouldShowPrice } from "@/lib/geoPricing";
 import { formatDimensionsFromString, formatPounds } from "@/lib/units";
 import { toast } from "@/hooks/use-toast";
 import { SEO } from "@/components/SEO";
@@ -338,8 +338,12 @@ const ArtworkDetailPage = () => {
   const currentImage = activeImageUrl ?? allImages[0] ?? "";
   const currentImageIndex = Math.max(0, allImages.indexOf(currentImage));
   const priceLabel = shouldShowPrice() ? work.priceDisplay : "Price on request";
+  const showAcquire = shouldShowAcquire();
   const showDetails = Boolean(work.medium || dimensionsText || weightText);
   const titleClass = ["artwork-detail-title", titleSizeClass(work.title)].filter(Boolean).join(" ");
+  const seoDescription = [artistName, [work.year, work.medium].filter(Boolean).join(" · "), priceLabel]
+    .filter(Boolean)
+    .join(" · ");
 
   const openLightbox = (index = currentImageIndex) => {
     if (!allImages.length) return;
@@ -352,7 +356,7 @@ const ArtworkDetailPage = () => {
       <div className="artwork-detail-page min-h-screen">
         <SEO
           title={work.title}
-          description={`${artistName} · ${[work.year, work.medium].filter(Boolean).join(" · ")} · ${work.priceDisplay}`}
+          description={seoDescription}
           image={work.imagenUrl?.startsWith("http") ? work.imagenUrl : undefined}
           url={`/artworks/${work.id}`}
           type="article"
@@ -469,25 +473,27 @@ const ArtworkDetailPage = () => {
                 <div className="artwork-detail-actions">
                   {isAvailable ? (
                     <>
-                      {isMyReservation && myVerificationId ? (
-                        <Link
-                          to={`/verify/callback?resume=${encodeURIComponent(myVerificationId)}&artwork=${work.id}`}
-                          className="artwork-detail-btn artwork-detail-btn--sky"
-                        >
-                          Resume payment
-                        </Link>
-                      ) : (
-                        <button
-                          type="button"
-                          className="artwork-detail-btn artwork-detail-btn--sky"
-                          onClick={handleAcquire}
-                          disabled={acquireLoading || isReservedByOther}
-                          aria-busy={acquireLoading}
-                        >
-                          {acquireLoading ? <Loader2 className="animate-spin" aria-hidden /> : null}
-                          {acquireLoading ? "Redirecting..." : isReservedByOther ? "Reserved" : "Acquire"}
-                        </button>
-                      )}
+                      {showAcquire ? (
+                        isMyReservation && myVerificationId ? (
+                          <Link
+                            to={`/verify/callback?resume=${encodeURIComponent(myVerificationId)}&artwork=${work.id}`}
+                            className="artwork-detail-btn artwork-detail-btn--sky"
+                          >
+                            Resume payment
+                          </Link>
+                        ) : (
+                          <button
+                            type="button"
+                            className="artwork-detail-btn artwork-detail-btn--sky"
+                            onClick={handleAcquire}
+                            disabled={acquireLoading || isReservedByOther}
+                            aria-busy={acquireLoading}
+                          >
+                            {acquireLoading ? <Loader2 className="animate-spin" aria-hidden /> : null}
+                            {acquireLoading ? "Redirecting..." : isReservedByOther ? "Reserved" : "Acquire"}
+                          </button>
+                        )
+                      ) : null}
                       <button
                         type="button"
                         className="artwork-detail-btn artwork-detail-btn--outline"
@@ -507,11 +513,11 @@ const ArtworkDetailPage = () => {
                   )}
                 </div>
 
-                {isAvailable ? (
+                {showAcquire && isAvailable ? (
                   <p className="artwork-detail-stripe">Secure checkout powered by Stripe</p>
                 ) : null}
 
-                {isAvailable && isMyReservation && myVerificationId ? (
+                {showAcquire && isAvailable && isMyReservation && myVerificationId ? (
                   <p role="status" className="artwork-detail-status">
                     You have this work reserved for about {minutesLeft} more minutes. Resume your payment, or
                     release it for other collectors.{" "}
@@ -526,7 +532,7 @@ const ArtworkDetailPage = () => {
                   </p>
                 ) : null}
 
-                {isAvailable && isReservedByOther ? (
+                {showAcquire && isAvailable && isReservedByOther ? (
                   <p role="status" className="artwork-detail-status">
                     Another collector is completing the acquisition of this work. If it isn't completed, it
                     becomes available again in about {minutesLeft} minutes.
@@ -626,56 +632,58 @@ const ArtworkDetailPage = () => {
             </section>
           </div>
 
-          <Dialog
-            open={emailOpen}
-            onOpenChange={(open) => {
-              if (!open && work) softSaveLead(work.id, email);
-              setEmailOpen(open);
-            }}
-          >
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>Before we verify your identity</DialogTitle>
-                <DialogDescription>
-                  Enter your email. We'll use it only for this acquisition: to keep you updated and to remind
-                  you if you don't finish.
-                </DialogDescription>
-              </DialogHeader>
-              <form onSubmit={handleEmailContinue} className="grid gap-4">
-                <div className="grid gap-2">
-                  <Label htmlFor="acquire-email">Email</Label>
-                  <Input
-                    id="acquire-email"
-                    type="email"
-                    required
-                    autoComplete="email"
-                    value={email}
-                    onChange={(e) => {
-                      lastSoftLeadKey.current = null;
-                      setEmail(e.target.value);
-                    }}
-                    onBlur={() => {
-                      if (work) softSaveLead(work.id, email);
-                    }}
+          {showAcquire ? (
+            <Dialog
+              open={emailOpen}
+              onOpenChange={(open) => {
+                if (!open && work) softSaveLead(work.id, email);
+                setEmailOpen(open);
+              }}
+            >
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Before we verify your identity</DialogTitle>
+                  <DialogDescription>
+                    Enter your email. We'll use it only for this acquisition: to keep you updated and to remind
+                    you if you don't finish.
+                  </DialogDescription>
+                </DialogHeader>
+                <form onSubmit={handleEmailContinue} className="grid gap-4">
+                  <div className="grid gap-2">
+                    <Label htmlFor="acquire-email">Email</Label>
+                    <Input
+                      id="acquire-email"
+                      type="email"
+                      required
+                      autoComplete="email"
+                      value={email}
+                      onChange={(e) => {
+                        lastSoftLeadKey.current = null;
+                        setEmail(e.target.value);
+                      }}
+                      onBlur={() => {
+                        if (work) softSaveLead(work.id, email);
+                      }}
+                      disabled={acquireLoading}
+                    />
+                    {emailError ? <p className="text-sm text-destructive">{emailError}</p> : null}
+                  </div>
+                  <Button
+                    type="submit"
+                    variant="acquire"
                     disabled={acquireLoading}
-                  />
-                  {emailError ? <p className="text-sm text-destructive">{emailError}</p> : null}
-                </div>
-                <Button
-                  type="submit"
-                  variant="acquire"
-                  disabled={acquireLoading}
-                  aria-busy={acquireLoading}
-                  onPointerDown={() => {
-                    skipSoftSaveRef.current = true;
-                  }}
-                >
-                  {acquireLoading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null}
-                  Continue
-                </Button>
-              </form>
-            </DialogContent>
-          </Dialog>
+                    aria-busy={acquireLoading}
+                    onPointerDown={() => {
+                      skipSoftSaveRef.current = true;
+                    }}
+                  >
+                    {acquireLoading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null}
+                    Continue
+                  </Button>
+                </form>
+              </DialogContent>
+            </Dialog>
+          ) : null}
         </main>
         <Footer />
 
