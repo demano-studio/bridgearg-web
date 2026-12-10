@@ -1,9 +1,14 @@
 // @ts-nocheck
-// Supabase Edge Function: newsletter subscribe (honeypot + upsert).
-// Secrets: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, CLIENT_URL
+// Supabase Edge Function: newsletter subscribe (honeypot + upsert + Brevo list sync).
+// Secrets: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, CLIENT_URL, BREVO_API_KEY, BREVO_NEWSLETTER_LIST_ID
+// Public form → verify_jwt = false in config.toml
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { escapeHtml, notifyAdmins } from "../_shared/notifyAdmins.ts";
+import { syncBrevoContactToList } from "../_shared/brevo.ts";
+
+const brevoApiKey = Deno.env.get("BREVO_API_KEY")?.trim();
+const brevoNewsletterListId = Deno.env.get("BREVO_NEWSLETTER_LIST_ID")?.trim();
 
 function normalizeOrigin(value: string): string | null {
   try {
@@ -118,6 +123,22 @@ Deno.serve(async (req) => {
       status: 500,
       headers: withCors(req, { "Content-Type": "application/json" }),
     });
+  }
+
+  // Best-effort Brevo sync — never fails the signup if Brevo is down/misconfigured.
+  const listId = Number(brevoNewsletterListId);
+  if (brevoApiKey && Number.isFinite(listId) && listId > 0) {
+    const brevoOk = await syncBrevoContactToList({
+      email,
+      listId,
+      apiKey: brevoApiKey,
+      attributes: { ORIGEN_BASE: source },
+    });
+    if (!brevoOk) {
+      console.error("newsletter-subscribe: Brevo sync failed (Supabase signup kept)", { email, source });
+    }
+  } else {
+    console.error("newsletter-subscribe: BREVO_API_KEY / BREVO_NEWSLETTER_LIST_ID not configured");
   }
 
   if (isNew) {

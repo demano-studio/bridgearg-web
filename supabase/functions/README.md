@@ -74,8 +74,26 @@ supabase functions deploy stripe-checkout
 supabase functions deploy stripe-webhook
 supabase functions deploy contact-request
 supabase functions deploy newsletter-subscribe
+supabase functions deploy newsletter-brevo-bootstrap
 supabase functions deploy trade-apply
 supabase functions deploy trade-admin
+
+# Brevo lists (además de LIST_ID / TRADE_LIST_ID)
+supabase secrets set BREVO_NEWSLETTER_LIST_ID=16   # lista "Newsletter Subscribers"
+```
+
+### Newsletter → Brevo
+
+`newsletter-subscribe` hace upsert en `newsletter_subscribers` y luego sync best-effort a la lista Brevo `BREVO_NEWSLETTER_LIST_ID` (`ORIGEN_BASE` = `footer` / `collection` / etc.). Si Brevo falla, el signup en Supabase igual responde `ok`.
+
+One-shot ops (service role o admin JWT):
+
+```bash
+# ensure_list | backfill | stats
+curl -X POST "$SUPABASE_URL/functions/v1/newsletter-brevo-bootstrap" \
+  -H "Authorization: Bearer $SERVICE_ROLE_KEY" -H "apikey: $ANON_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"action":"stats"}'
 ```
 
 ### Telegram (admin alerts)
