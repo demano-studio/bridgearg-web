@@ -58,14 +58,6 @@ function json(req: Request, status: number, body: Record<string, unknown>) {
   });
 }
 
-function escapeHtml(s: string): string {
-  return s
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
-}
-
 function asString(value: unknown, max: number): string {
   if (typeof value !== "string") return "";
   return value.trim().slice(0, max);
@@ -159,6 +151,13 @@ Deno.serve(async (req) => {
   const subject = asString(body.subject, 80);
   const message = asString(body.message, 2000);
   const consent = body.consent === true;
+  const artworkIdRaw = body.artwork_id;
+  const artworkId =
+    typeof artworkIdRaw === "number" && Number.isInteger(artworkIdRaw) && artworkIdRaw >= 1
+      ? artworkIdRaw
+      : typeof artworkIdRaw === "string" && /^\d+$/.test(artworkIdRaw.trim())
+        ? Number(artworkIdRaw.trim())
+        : null;
 
   if (!fullName) {
     return json(req, 400, { error: "Please enter your full name" });
@@ -199,28 +198,45 @@ Deno.serve(async (req) => {
       return json(req, 500, { error: "Could not send your message. Please try again." });
     }
 
-    const { error: messageError } = await supabase.from("contact_messages").insert({
+    const insertRow: Record<string, unknown> = {
       full_name: fullName,
       email,
       subject,
       message,
       status: "new",
       marketing_consent: true,
-    });
+    };
+    if (artworkId != null) {
+      insertRow.artwork_id = artworkId;
+    }
+
+    const { error: messageError } = await supabase.from("contact_messages").insert(insertRow);
     if (messageError) {
-      console.error("contact-request contact_messages insert error:", messageError);
-      return json(req, 500, { error: "Could not send your message. Please try again." });
+      // If artwork_id FK fails (deleted/missing id), retry without it so the inquiry still lands.
+      if (artworkId != null && /artwork_id|foreign key/i.test(messageError.message ?? "")) {
+        console.warn("contact-request: artwork_id rejected, retrying without link", messageError);
+        delete insertRow.artwork_id;
+        const { error: retryError } = await supabase.from("contact_messages").insert(insertRow);
+        if (retryError) {
+          console.error("contact-request contact_messages insert error:", retryError);
+          return json(req, 500, { error: "Could not send your message. Please try again." });
+        }
+      } else {
+        console.error("contact-request contact_messages insert error:", messageError);
+        return json(req, 500, { error: "Could not send your message. Please try again." });
+      }
     }
   } catch (e) {
     console.error("contact-request persist failed:", e);
     return json(req, 500, { error: "Could not send your message. Please try again." });
   }
 
-  // After persist: Telegram is best-effort and must not affect the user response.
+  // After persist: Web Push (Telegram currently disabled) is best-effort.
+  const messagePreview = message.length > 140 ? `${message.slice(0, 137)}…` : message;
   await notifyAdmins("mensajes", {
-    telegramHtml: `<b>(MENSAJE)</b>\n${escapeHtml(fullName)} — ${escapeHtml(subject)}\n${escapeHtml(email)}`,
+    telegramHtml: `<b>(MENSAJE)</b>\n${escapeHtml(fullName)} — ${escapeHtml(subject)}\n${escapeHtml(email)}\n${escapeHtml(messagePreview)}`,
     title: "Nuevo mensaje",
-    body: `${fullName} — ${subject}`,
+    body: `${fullName} — ${subject}\n${messagePreview}`,
     url: "/admin/mensajes",
   });
 

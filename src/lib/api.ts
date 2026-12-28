@@ -608,6 +608,8 @@ export interface ContactPayload {
   message: string;
   consent: boolean;
   website_hp?: string;
+  /** Optional origin artwork from Inquire CTA. */
+  artwork_id?: number;
 }
 
 /** Contact form → edge function `contact-request` (Brevo list BREVO_LIST_ID, ORIGEN_BASE: "contact"). */

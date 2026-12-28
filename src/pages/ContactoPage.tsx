@@ -4,6 +4,7 @@ import { Footer } from "@/components/layout/Footer";
 import { PageTransition } from "@/components/PageTransition";
 import { SEO } from "@/components/SEO";
 import { ContactForm, CONTACT_SUBJECT_OPTIONS } from "@/components/ContactForm";
+import { buildArtworkInquiryMessage } from "@/lib/contactInquire";
 import "@/styles/contact.css";
 
 const FRAME_PATH = "M0 0H285V60A227 227 0 0 0 58 287H0Z";
@@ -18,14 +19,24 @@ function CornerMark({ className }: { className: string }) {
   );
 }
 
+function parseArtworkId(raw: string | null): number | null {
+  if (!raw?.trim()) return null;
+  const n = Number(raw);
+  if (!Number.isFinite(n) || !Number.isInteger(n) || n < 1) return null;
+  return n;
+}
+
 const ContactoPage = () => {
   const [searchParams] = useSearchParams();
 
+  // Legacy scheme (kept for old shared links): ?obra=&artista=
   const obraParam = searchParams.get("obra");
   const artistaParam = searchParams.get("artista");
+  // Canonical scheme: ?subject=artwork-inquiry&artwork=&artist=&artwork_id=
   const artworkParam = searchParams.get("artwork");
   const artistParam = searchParams.get("artist");
   const subjectParam = searchParams.get("subject");
+  const artworkId = parseArtworkId(searchParams.get("artwork_id"));
   const isArtworkInquiryParam = subjectParam === "artwork-inquiry";
 
   const normalizedSubjectParam =
@@ -43,12 +54,25 @@ const ContactoPage = () => {
           ? "Artist representation"
           : "";
 
+  const artworkTitle = (artworkParam ?? obraParam)?.trim() ?? "";
+  const artworkArtist = (artistParam ?? artistaParam)?.trim() ?? "";
+
   const initialMessage = isArtworkInquiryParam
-    ? artworkParam?.trim() && artistParam?.trim()
-      ? `Hi, I'm interested in ${artworkParam.trim()} by ${artistParam.trim()}. Could you share more details?`
+    ? artworkTitle && artworkArtist
+      ? buildArtworkInquiryMessage({
+          title: artworkTitle,
+          artistName: artworkArtist,
+          artworkId,
+        })
       : ""
     : obraParam
-      ? `I'm interested in the work: ${obraParam}`
+      ? artworkArtist
+        ? buildArtworkInquiryMessage({
+            title: obraParam,
+            artistName: artworkArtist,
+            artworkId: null,
+          })
+        : `I'm interested in the work: ${obraParam}`
       : artistaParam
         ? `I'd like to know more about: ${artistaParam}`
         : "";
@@ -113,7 +137,11 @@ const ContactoPage = () => {
                 collaboration.
               </p>
               <div className="contact-form-slot">
-                <ContactForm initialSubject={initialSubject} initialMessage={initialMessage} />
+                <ContactForm
+                  initialSubject={initialSubject}
+                  initialMessage={initialMessage}
+                  artworkId={artworkId}
+                />
               </div>
             </div>
 

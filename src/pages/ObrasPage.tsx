@@ -7,6 +7,7 @@ import { NewsletterInvite } from "@/components/NewsletterInvite";
 import { PageTransition } from "@/components/PageTransition";
 import { FALLBACK_ARTIST_NAME, getWorks, type WorkFromApi } from "@/lib/api";
 import { curatedCollectionOrder, getCollectionSeed } from "@/lib/collectionOrder";
+import { buildArtworkInquirePath } from "@/lib/contactInquire";
 import { SHOW_ACQUIRE_AND_PRICE, shouldShowPrice } from "@/lib/geoPricing";
 import { images } from "@/lib/images";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -387,21 +388,16 @@ const ArtworksPage = () => {
             <Link to={`/artworks/${work.id}`} className="collection-card__link">
               View work
             </Link>
-            {work.available ? (
-              <Link
-                to={`/contacto?obra=${encodeURIComponent(work.title)}&artista=${encodeURIComponent(artistName)}`}
-                className="collection-card__link"
-              >
-                Inquire
-              </Link>
-            ) : (
-              <Link
-                to={`/contacto?obra=${encodeURIComponent(work.title)}&tipo=private-collection`}
-                className="collection-card__link"
-              >
-                Inquire
-              </Link>
-            )}
+            <Link
+              to={buildArtworkInquirePath({
+                title: work.title,
+                artistName,
+                artworkId: work.id,
+              })}
+              className="collection-card__link"
+            >
+              Inquire
+            </Link>
           </div>
         </div>
       </article>

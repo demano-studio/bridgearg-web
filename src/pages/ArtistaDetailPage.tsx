@@ -9,6 +9,7 @@ import { PageTransition } from "@/components/PageTransition";
 import { toast } from "@/hooks/use-toast";
 import { SEO } from "@/components/SEO";
 import { getArtistBySlug, getWorks } from "@/lib/api";
+import { buildArtworkInquirePath } from "@/lib/contactInquire";
 import { shouldShowPrice } from "@/lib/geoPricing";
 import { isSupabaseStorageObjectUrl, transformUrl } from "@/lib/imageTransform";
 
@@ -322,7 +323,11 @@ const ArtistaDetailPage = () => {
               <div className="artist-detail__masonry">
                 {works.map((work, i) => {
                   const priceLabel = shouldShowPrice() ? work.priceDisplay : "Price on request";
-                  const inquireTo = `/contact?subject=artwork-inquiry&artwork=${encodeURIComponent(work.title)}&artist=${encodeURIComponent(artist.name)}`;
+                  const inquireTo = buildArtworkInquirePath({
+                    title: work.title,
+                    artistName: artist.name,
+                    artworkId: work.id,
+                  });
                   return (
                     <article key={work.id} className="artist-detail__work">
                       <Link

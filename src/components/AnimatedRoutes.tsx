@@ -50,7 +50,10 @@ export const AnimatedRoutes = () => {
           <Route path="/checkout/cancel" element={<CheckoutCancelPage />} />
           <Route path="/nosotros" element={<Navigate to="/about" replace />} />
           <Route path="/about" element={<NosotrosPage />} />
-          <Route path="/contacto" element={<Navigate to="/contact" replace />} />
+          <Route
+            path="/contacto"
+            element={<Navigate to={`/contact${location.search}`} replace />}
+          />
           <Route path="/contact" element={<ContactoPage />} />
           <Route path="/contact/success" element={<ContactSuccessPage />} />
           <Route path="/trade" element={<TradePage />} />

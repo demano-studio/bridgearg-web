@@ -37,6 +37,7 @@ import { isSupabaseStorageObjectUrl, transformUrl } from "@/lib/imageTransform";
 import { curatedCollectionOrder, getCollectionSeed } from "@/lib/collectionOrder";
 import { shouldShowAcquire, shouldShowPrice } from "@/lib/geoPricing";
 import { formatDimensionsFromString, formatPounds } from "@/lib/units";
+import { buildArtworkInquirePath } from "@/lib/contactInquire";
 import { toast } from "@/hooks/use-toast";
 import { SEO } from "@/components/SEO";
 import Lightbox from "yet-another-react-lightbox";
@@ -177,7 +178,11 @@ const ArtworkDetailPage = () => {
   const handleInquire = () => {
     if (!work) return;
     navigate(
-      `/contacto?subject=artwork-inquiry&artwork=${encodeURIComponent(work.title)}&artist=${encodeURIComponent(artistName)}`,
+      buildArtworkInquirePath({
+        title: work.title,
+        artistName,
+        artworkId: work.id,
+      }),
     );
   };
 
@@ -505,7 +510,11 @@ const ArtworkDetailPage = () => {
                     </>
                   ) : (
                     <Link
-                      to={`/contacto?obra=${encodeURIComponent(work.title)}&artista=${encodeURIComponent(artistName)}`}
+                      to={buildArtworkInquirePath({
+                        title: work.title,
+                        artistName,
+                        artworkId: work.id,
+                      })}
                       className="artwork-detail-btn artwork-detail-btn--ink"
                     >
                       Inquire About This Work

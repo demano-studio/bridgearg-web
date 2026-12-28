@@ -16,9 +16,15 @@ export type ContactSubject = (typeof CONTACT_SUBJECT_OPTIONS)[number];
 type ContactFormProps = {
   initialSubject?: string;
   initialMessage?: string;
+  /** Origin artwork from Inquire CTA; submitted as artwork_id, not editable. */
+  artworkId?: number | null;
 };
 
-export function ContactForm({ initialSubject = "", initialMessage = "" }: ContactFormProps) {
+export function ContactForm({
+  initialSubject = "",
+  initialMessage = "",
+  artworkId = null,
+}: ContactFormProps) {
   const formId = useId();
   const navigate = useNavigate();
   const normalizedInitialSubject =
@@ -79,6 +85,7 @@ export function ContactForm({ initialSubject = "", initialMessage = "" }: Contac
       message: message.trim(),
       consent,
       website_hp: websiteHp,
+      ...(artworkId != null ? { artwork_id: artworkId } : {}),
     });
 
     if (!result.ok) {
@@ -115,6 +122,10 @@ export function ContactForm({ initialSubject = "", initialMessage = "" }: Contac
           overflow: "hidden",
         }}
       />
+
+      {artworkId != null ? (
+        <input type="hidden" name="artwork_id" value={artworkId} readOnly />
+      ) : null}
 
       <div className="contact-form__fields">
         <div className="contact-field">
